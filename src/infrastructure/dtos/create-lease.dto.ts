@@ -1,39 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
-  IsString,
-  IsNotEmpty,
   IsNumber,
   IsPositive,
-  Matches,
   IsInt,
   IsDateString,
+  IsIn,
 } from 'class-validator';
-
-export class CreateTenantDto {
-  @ApiProperty({ example: 'Luis Diego' })
-  @IsString()
-  @IsNotEmpty({ message: 'El nombre es obligatorio' })
-  firstName!: string;
-
-  @ApiProperty({ example: 'Camus' })
-  @IsString()
-  @IsNotEmpty({ message: 'El apellido es obligatorio' })
-  lastName!: string;
-
-  @ApiProperty({ example: '76543210' })
-  @Matches(/^[0-9]{8}$/, {
-    message: 'El DNI debe tener exactamente 8 dígitos numéricos',
-  })
-  dni!: string;
-
-  @ApiProperty({ example: '+51987654321' })
-  @IsString()
-  @IsNotEmpty()
-  @Matches(/^\+?[0-9]{9,15}$/, {
-    message: 'El número de teléfono no es válido',
-  })
-  phoneNumber!: string;
-}
 
 export class CreateLeaseDto {
   @ApiProperty({ example: 1 })
@@ -57,4 +29,12 @@ export class CreateLeaseDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @IsPositive({ message: 'El precio de renta debe ser un número mayor a cero' })
   monthlyRent!: number;
+}
+
+export class UpdatePaymentStatusDto {
+  @ApiProperty({ enum: ['al_dia', 'pendiente'], example: 'pendiente' })
+  @IsIn(['al_dia', 'pendiente'], {
+    message: 'El estado de pago debe ser "al_dia" o "pendiente"',
+  })
+  status!: 'al_dia' | 'pendiente';
 }

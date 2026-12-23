@@ -1,20 +1,22 @@
 import { Controller, Get, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { DashboardService } from '../../application/services/dashboard.service';
 import { DashboardSummaryDto } from '../../infrastructure/dtos/dashboard-summary.dto';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
+@ApiTags('dashboard')
+@ApiBearerAuth('access-token')
 @Controller('dashboard')
-// Protegemos todas las rutas de este controlador con la estrategia JWT oficial
 @UseGuards(AuthGuard('jwt'))
 export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 
+  @ApiOperation({ summary: 'Obtener KPIs y resumen operativo del dueño' })
   @Get('summary')
-  async getSummary(@Req() req: any): Promise<DashboardSummaryDto> {
-    // Tras pasar el Guard, Passport inyecta los datos decodificados en req.user
-    // Sincronizamos con el payload exacto de tu estrategia: req.user.userId
-    const userId = req.user.userId;
-
-    return await this.dashboardService.getSummary(userId);
+  async getSummary(
+    @Req() req: AuthenticatedRequest,
+  ): Promise<DashboardSummaryDto> {
+    return await this.dashboardService.getSummary(req.user.userId);
   }
 }

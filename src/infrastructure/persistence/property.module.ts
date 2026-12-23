@@ -5,6 +5,7 @@ import { Floor } from '../../domain/entities/floor.entity';
 import { Unit } from '../../domain/entities/unit.entity';
 import { Tenant } from '../../domain/entities/tenant.entity';
 import { Lease } from '../../domain/entities/lease.entity';
+import { Payment } from '../../domain/entities/payment.entity';
 
 import { PropertyRepository } from './property.repository';
 import { TenantRepository } from './tenant.repository';
@@ -22,7 +23,9 @@ import { LeaseController } from '../controllers/lease.controller';
 import { DashboardController } from '../controllers/dashboard.controller';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Property, Floor, Unit, Tenant, Lease])],
+  imports: [
+    TypeOrmModule.forFeature([Property, Floor, Unit, Tenant, Lease, Payment]),
+  ],
   controllers: [
     PropertyController,
     TenantController,

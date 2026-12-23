@@ -33,5 +33,9 @@ export class CreateTenantDto {
   @Length(9, 15, {
     message: 'El número de teléfono debe tener entre 9 y 15 caracteres',
   })
+  @Matches(/^\+?[0-9]{9,15}$/, {
+    message:
+      'El número de teléfono solo debe contener dígitos y opcionalmente el prefijo +',
+  })
   phoneNumber!: string;
 }

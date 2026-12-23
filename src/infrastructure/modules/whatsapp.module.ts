@@ -2,10 +2,12 @@ import { Module, Global } from '@nestjs/common';
 import { WhatsappService } from '../../application/services/whatsapp.service';
 import { WhatsappGateway } from '../gateways/whatsapp.gateway';
 import { WhatsappController } from '../controllers/whatsapp.controller';
+import { AuthModule } from '../auth/auth.module';
 
 @Global()
 @Module({
-  controllers: [WhatsappController], // REGISTRADO AQUÍ
+  imports: [AuthModule],
+  controllers: [WhatsappController],
   providers: [WhatsappService, WhatsappGateway],
   exports: [WhatsappService, WhatsappGateway],
 })

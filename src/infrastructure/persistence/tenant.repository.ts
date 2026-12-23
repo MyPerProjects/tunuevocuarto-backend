@@ -10,9 +10,6 @@ export class TenantRepository {
     public readonly ormRepository: Repository<Tenant>,
   ) {}
 
-  /**
-   * Registra un inquilino acoplado al objeto partial que ya inyecta el owner id
-   */
   async create(tenant: Partial<Tenant>): Promise<Tenant> {
     const newTenant = this.ormRepository.create(tenant);
     return await this.ormRepository.save(newTenant);
@@ -21,22 +18,20 @@ export class TenantRepository {
   async findAll(userId: number): Promise<Tenant[]> {
     return await this.ormRepository.find({
       where: { owner: { id: userId } },
-      order: { id: 'DESC' }, // Los más recientes primero
+      order: { id: 'DESC' },
     });
   }
 
-  async findOneWithColution(
-    id: number,
-    userId: number,
-  ): Promise<Tenant | null> {
+  async findOneByOwner(id: number, userId: number): Promise<Tenant | null> {
     return await this.ormRepository.findOne({
       where: { id, owner: { id: userId } },
     });
   }
 
-  // Mantenemos este fallback por si tu LeaseService u otro módulo requiere cargar la entidad en crudo
-  async findOne(id: number): Promise<Tenant | null> {
-    return await this.ormRepository.findOne({ where: { id } });
+  async findByDniAndOwner(dni: string, userId: number): Promise<Tenant | null> {
+    return await this.ormRepository.findOne({
+      where: { dni, owner: { id: userId } },
+    });
   }
 
   async remove(tenant: Tenant): Promise<void> {

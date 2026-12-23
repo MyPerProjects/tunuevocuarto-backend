@@ -15,13 +15,6 @@ export class LeaseRepository {
     return await this.ormRepository.save(newLease);
   }
 
-  async findOneWithUnit(id: number): Promise<Lease | null> {
-    return await this.ormRepository.findOne({
-      where: { id },
-      relations: ['unit'],
-    });
-  }
-
   async remove(lease: Lease): Promise<void> {
     await this.ormRepository.remove(lease);
   }

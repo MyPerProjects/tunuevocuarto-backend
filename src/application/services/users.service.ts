@@ -20,8 +20,12 @@ export class UsersService {
   async updateProfile(email: string, dto: UpdateProfileDto): Promise<User> {
     const user = await this.findByEmail(email);
 
-    if (dto.yapeNumber) user.yapeNumber = dto.yapeNumber;
-    if (dto.bcpAccount) user.bcpAccount = dto.bcpAccount;
+    if (dto.yapeNumber !== undefined) {
+      user.yapeNumber = (dto.yapeNumber ?? '').trim();
+    }
+    if (dto.bcpAccount !== undefined) {
+      user.bcpAccount = (dto.bcpAccount ?? '').trim();
+    }
 
     return await this.userRepository.save(user);
   }

@@ -13,12 +13,25 @@ export class WhatsappTemplatesHelper {
       ? `Te recordamos que hoy vence la mensualidad de tu cuarto (${data.unitNumber}) por el monto de S/ ${Number(data.monthlyRent).toFixed(2)}.`
       : `Te recordamos que tienes un pago pendiente de tu mensualidad (${data.unitNumber}) por S/ ${Number(data.monthlyRent).toFixed(2)}.`;
 
-    const bcpBlock =
-      data.bcpAccount && data.bcpAccount.trim() !== ''
-        ? `\n💳 O vía BCP: ${data.bcpAccount.trim()}`
-        : '';
+    const paymentLines: string[] = [];
+    const yape = data.yapeNumber?.trim();
+    const bcp = data.bcpAccount?.trim();
 
-    return `${saludo} ${recordatorio}\n\n📲 Puedes realizar tu pago vía Yape al: ${data.yapeNumber}${bcpBlock}\n\nPor favor, envía la captura del comprobante una vez realizado. ¡Muchas gracias!`;
+    if (yape) {
+      paymentLines.push(`📲 Puedes realizar tu pago vía Yape al: ${yape}`);
+    }
+    if (bcp) {
+      const bcpPrefix =
+        paymentLines.length > 0
+          ? '💳 O vía BCP:'
+          : '💳 Puedes realizar tu pago vía BCP:';
+      paymentLines.push(`${bcpPrefix} ${bcp}`);
+    }
+
+    const paymentBlock =
+      paymentLines.length > 0 ? `\n\n${paymentLines.join('\n')}` : '';
+
+    return `${saludo} ${recordatorio}${paymentBlock}\n\nPor favor, envía la captura del comprobante una vez realizado. ¡Muchas gracias!`;
   }
 
   static getPaymentSuccessMessage(data: {

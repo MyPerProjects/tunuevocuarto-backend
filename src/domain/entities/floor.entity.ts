@@ -11,16 +11,16 @@ import { Unit } from './unit.entity';
 @Entity('floors')
 export class Floor {
   @PrimaryGeneratedColumn()
-  id: number;
+  id!: number;
 
   @Column()
-  level: number; // 1, 2, 3...
+  level!: number; // 1, 2, 3...
 
   @ManyToOne(() => Property, (property) => property.floors, {
     onDelete: 'CASCADE',
   })
-  property: Property;
+  property!: Property;
 
   @OneToMany(() => Unit, (unit) => unit.floor, { cascade: true })
-  units: Unit[];
+  units!: Unit[];
 }

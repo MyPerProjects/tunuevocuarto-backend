@@ -11,20 +11,20 @@ import { Floor } from './floor.entity';
 @Entity('properties')
 export class Property {
   @PrimaryGeneratedColumn()
-  id: number;
+  id!: number;
 
   @Column()
-  name: string;
+  name!: string;
 
   @Column()
-  address: string;
+  address!: string;
 
   @Column({ nullable: true })
-  imageUrl: string;
+  imageUrl!: string;
 
   @ManyToOne(() => User, (user) => user.properties)
-  owner: User;
+  owner!: User;
 
   @OneToMany(() => Floor, (floor) => floor.property, { cascade: true })
-  floors: Floor[];
+  floors!: Floor[];
 }

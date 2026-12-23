@@ -3,10 +3,12 @@ import {
   PrimaryGeneratedColumn,
   Column,
   ManyToOne,
+  OneToMany,
   CreateDateColumn,
 } from 'typeorm';
 import { Tenant } from './tenant.entity';
 import { Unit } from './unit.entity';
+import { Payment } from './payment.entity';
 
 @Entity('leases')
 export class Lease {
@@ -36,4 +38,7 @@ export class Lease {
 
   @ManyToOne(() => Unit)
   unit!: Unit;
+
+  @OneToMany(() => Payment, (payment) => payment.lease)
+  payments!: Payment[];
 }
