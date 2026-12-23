@@ -1,98 +1,147 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# CuarTech — Backend API (`tunuevocuarto-backend`)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API REST y servidor WebSocket en tiempo real para **CuarTech (TuNuevoCuarto)**, una plataforma web multipropietario orientada a la gestión de alquileres de habitaciones, mini-departamentos y departamentos en el mercado peruano (Soles `S/`, DNI, celulares `+51`, Yape, BCP y zona horaria `America/Lima`), con automatización de cobranzas y confirmaciones vía **WhatsApp**.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## Stack Tecnológico
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- **Framework:** NestJS 11 + TypeScript 5
+- **Base de datos y ORM:** PostgreSQL (local o Neon) + TypeORM
+- **Autenticación y Seguridad:** Passport (Google OAuth 2.0 + JWT), código temporal de intercambio OAuth de un solo uso, `helmet`, `@nestjs/throttler`, `class-validator` (`ValidationPipe` estricto) y CORS restringido
+- **Automatización WhatsApp:** `@whiskeysockets/baileys` v7 (conexión directa por WebSocket sin navegador) + `pino`
+- **Tiempo real:** Socket.IO (`@nestjs/websockets`) con autenticación JWT y salas privadas por usuario
+- **Tareas programadas:** `@nestjs/schedule` (Cron diario en zona horaria `America/Lima`)
+- **Documentación y Pruebas:** Swagger (`/api` en desarrollo) y Jest
 
-## Project setup
+---
 
-```bash
-$ npm install
+## Funcionalidades Principales
+
+1. **Autenticación segura con Google OAuth 2.0 + JWT**
+   - Flujo seguro con código temporal de un solo uso (`?code=...`, TTL 60 s) canjeado vía `POST /auth/exchange` (el JWT nunca viaja en la URL).
+   - Soporte opcional de lista blanca de correos (`ALLOWED_EMAILS` en `.env`).
+2. **Gestión de Propiedades, Pisos y Unidades**
+   - Registro y edición de edificios por pisos y tipos de unidad (`Cuarto`, `Mini-Depa`, `Departamento`) y estados (`vacio`, `ocupado`, `mantenimiento`).
+   - Blindaje contra IDOR en pisos/unidades, protección contra modificación u omisión de unidades ocupadas y validación de contratos antes de eliminar.
+3. **Padrón de Inquilinos**
+   - CRUD aislado por propietario con validación de DNI peruano (8 dígitos), unicidad de DNI por dueño, formato de celular `+51` y protección contra borrado si tiene contratos asociados.
+4. **Contratos de Alquiler y Tabla Real de Pagos (`payments`)**
+   - Creación, finalización y eliminación de contratos dentro de **transacciones atómicas** (actualizando unidad, contrato y pagos juntos).
+   - Prevención de doble contrato activo por inquilino.
+   - Registro automático de mensualidades en la tabla `payments` con historial consultable (`GET /leases/:id/payments`) y llave única por `(lease, periodYear, periodMonth)`.
+   - Reenvío manual de recordatorio de cobro por WhatsApp (`POST /leases/:id/remind`).
+5. **Motor de WhatsApp (Baileys) + Cron Diario de Cobranza**
+   - Sesiones aisladas por dueño persistidas en `.baileys_auth/` con **restauración automática al iniciar el servidor** (`OnModuleInit`) y cierre limpio (`OnModuleDestroy`).
+   - Emisión en tiempo real de QR y estado de conexión (`LOADING`, `DISCONNECTED`, `CONNECTED`) solo a la sala privada del usuario autenticado (`user_${userId}`).
+   - Envío de mensajes de prueba (`POST /whatsapp/test-message`) y reporte del número vinculado.
+   - **Cron diario (`03:00 AM America/Lima`):** detecta vencimientos respetando meses cortos (28/29/30 días), evita cobrar en el mes de inicio, registra la deuda en `payments` independientemente del estado de WhatsApp y envía avisos con pausa aleatoria anti-baneo (3–6 s).
+6. **Dashboard Operativo y Financiero**
+   - KPIs de ocupación, recaudación mensual real, deuda acumulada pendiente, alertas críticas ordenadas por días de atraso (con cálculo exacto `America/Lima` incluso entre cambios de mes), historial real de recaudación mensual y actividad reciente (`CHECK_IN` / `CHECK_OUT`).
+
+---
+
+## Arquitectura del Proyecto
+
+Estructura inspirada en **arquitectura por capas** (`domain`, `application`, `infrastructure`):
+
+```text
+src/
+├── domain/
+│   └── entities/           # Entidades TypeORM: User, Property, Floor, Unit, Tenant, Lease, Payment
+├── application/
+│   ├── helpers/            # Plantillas de mensajes WhatsApp (cobro y confirmación)
+│   └── services/           # Lógica de negocio, cron diario, Baileys y pruebas unitarias (*.spec.ts)
+├── infrastructure/
+│   ├── auth/               # AuthModule, GoogleStrategy, JwtStrategy, GoogleAuthGuard, tipos req.user
+│   ├── controllers/        # Endpoints REST (Auth, Users, Property, Tenant, Lease, Dashboard, Whatsapp)
+│   ├── dtos/               # Validación estricta de entrada con class-validator y Swagger
+│   ├── gateways/           # WhatsappGateway (Socket.IO /whatsapp autenticado por JWT)
+│   ├── modules/            # WhatsappModule
+│   └── persistence/        # Repositorios y módulos de persistencia (PropertyModule, UsersModule)
+├── app.module.ts           # Configuración global (Config, Schedule, Throttler, TypeORM)
+├── app.controller.ts       # Health check (GET /health)
+└── main.ts                 # Bootstrap, trust proxy, Helmet, CORS, ValidationPipe y Shutdown Hooks
 ```
 
-## Compile and run the project
+### Modelo de Datos
 
-```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+```text
+User (Propietario: Google + Yape + BCP)
+ ├── Property (Edificio)
+ │     └── Floor (Piso)
+ │           └── Unit (Cuarto / Mini-Depa / Departamento)
+ └── Tenant (Inquilino: DNI único por dueño, WhatsApp)
+       └── Lease (Contrato activo/finalizado vinculando Tenant + Unit)
+             └── Payment (Mensualidades reales: periodYear, periodMonth, dueDate, paidAt, status)
 ```
 
-## Run tests
+---
 
+## Endpoints Principales
+
+| Módulo | Método y Ruta | Descripción |
+| :--- | :--- | :--- |
+| **Salud** | `GET /health` | Verifica disponibilidad del servidor |
+| **Auth** | `GET /auth/google` | Inicia flujo Google OAuth 2.0 |
+| **Auth** | `GET /auth/google/callback` | Callback de Google; redirige con `?code=` de un solo uso |
+| **Auth** | `POST /auth/exchange` | Canjea el código temporal por `access_token` (JWT) |
+| **Perfil** | `GET /users/profile` · `PATCH /users/profile` | Consulta y actualiza Yape y cuenta BCP |
+| **Propiedades** | `GET/POST /properties` · `GET/PUT/DELETE /properties/:id` | CRUD de edificios, pisos y cuartos |
+| **Inquilinos** | `GET/POST /tenants` · `GET/PUT/DELETE /tenants/:id` | CRUD del padrón de inquilinos |
+| **Contratos** | `GET/POST /leases` · `DELETE /leases/:id` | Listado con filtros, creación y borrado |
+| **Contratos** | `PATCH /leases/:id/payment-status?status=...` | Alterna `al_dia` / `pendiente` y dispara WhatsApp |
+| **Contratos** | `POST /leases/:id/remind` | Reenvía recordatorio de pago por WhatsApp |
+| **Contratos** | `PATCH /leases/:id/terminate` | Finaliza contrato y libera la habitación |
+| **Pagos** | `GET /leases/:id/payments` | Historial mensual de pagos de un contrato |
+| **Dashboard** | `GET /dashboard/summary` | KPIs, historial mensual, alertas y actividad reciente |
+| **WhatsApp** | `GET /whatsapp/status` · `POST /whatsapp/test-message` · `POST /whatsapp/logout` | Estado, número conectado, prueba y desconexión |
+| **WebSocket** | Namespace `/whatsapp` (`qr_code`, `connection_status`) | Eventos en tiempo real autenticados por JWT |
+
+---
+
+## Instalación y Uso en Local
+
+### Requisitos
+- **Node.js 20+** (requerido por Baileys v7)
+- **PostgreSQL 14+**
+
+### Configuración
+1. Instala dependencias:
+   ```bash
+   npm install
+   ```
+2. Crea tu archivo `.env` tomando como base `.env.example`:
+   ```bash
+   cp .env.example .env
+   ```
+   Completa `DB_*`, `JWT_SECRET`, `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`.
+3. Inicia en modo desarrollo (en local `DB_SYNCHRONIZE=true` crea las tablas automáticamente):
+   ```bash
+   npm run start:dev
+   ```
+   Swagger estará disponible en `http://localhost:3000/api`.
+
+### Scripts de Verificación
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run build     # Compila el proyecto en dist/
+npm run lint      # Revisa y corrige estilo con ESLint
+npm test          # Ejecuta pruebas unitarias con Jest
 ```
 
-## Deployment
+---
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## Despliegue en Producción (PM2)
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+El archivo `ecosystem.config.js` está preparado para producción en Linux (ej. Oracle Cloud VM) con:
+- `instances: 1` y `exec_mode: 'fork'` (requerido porque las sesiones de Baileys, sockets y el cron corren en memoria del proceso).
+- `TZ: 'America/Lima'`, `NODE_ENV: 'production'`, `cwd: __dirname`, `kill_timeout: 10000` y `exp_backoff_restart_delay: 200`.
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm ci
+npm run build
+pm2 start ecosystem.config.js
+pm2 save
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+> **Nota sobre base de datos en producción:** `synchronize` se desactiva automáticamente cuando `NODE_ENV=production` para proteger los datos. Si agregas una nueva entidad/tabla, habilita temporalmente `DB_SYNCHRONIZE=true` en el primer arranque o aplica una migración SQL y vuelve a dejarlo en `false`.
